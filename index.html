@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>UNION+</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Hiragino Sans','Yu Gothic',sans-serif;background:#eee;}
+:root{--y:#FFE234;--yd:#F0D000;--blk:#1a1a1a;--gr:#f0f0f0;--tx:#333;--tl:#888;--grn:#00B050;--ora:#FF7A00;}
+.app{max-width:480px;margin:0 auto;background:#f5f5f5;min-height:100vh;position:relative;}
+.page{display:none;min-height:100vh;}
+.page.active{display:block;}
+
+/* Header */
+.hdr{background:var(--y);padding:12px 16px;display:flex;align-items:center;position:sticky;top:0;z-index:100;}
+.hdr-title{font-size:15px;font-weight:bold;flex:1;text-align:center;}
+.hdr-back{background:none;border:none;font-size:20px;cursor:pointer;padding:4px 8px;}
+
+/* Bottom Nav */
+.bnav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:480px;background:var(--y);display:flex;border-top:2px solid var(--yd);z-index:100;}
+.bn{flex:1;display:flex;flex-direction:column;align-items:center;padding:8px 4px 10px;cursor:pointer;font-size:10px;font-weight:bold;color:var(--blk);border:none;background:none;}
+.bn.active{background:rgba(0,0,0,0.12);}
+.bn .ico{font-size:22px;margin-bottom:2px;}
+
+/* Login */
+#pg-login{background:var(--y);display:flex;align-items:center;justify-content:center;padding:20px;}
+.lcard{background:#fff;border-radius:16px;padding:32px 24px;width:100%;max-width:340px;}
+.llogo{text-align:center;font-size:30px;font-weight:bold;letter-spacing:2px;margin-bottom:4px;}
+.lsub{text-align:center;font-size:14px;font-weight:bold;margin-bottom:24px;color:var(--blk);}
+.inp{width:100%;padding:13px 16px;border:none;border-radius:10px;background:#f0f0f0;font-size:14px;outline:none;margin-bottom:12px;}
+.inp::placeholder{color:#bbb;}
+.btnblk{width:100%;padding:13px;background:var(--blk);color:#fff;border:none;border-radius:10px;font-size:15px;font-weight:bold;cursor:pointer;}
+.btngray{width:100%;padding:10px;background:#ccc;color:#fff;border:none;border-radius:20px;font-size:13px;cursor:pointer;margin-top:10px;}
+
+/* Cards/Sections */
+.card{background:#fff;border-radius:12px;border:1px solid #e8e8e8;}
+.sec-ttl{font-size:13px;font-weight:bold;padding:12px 14px 6px;color:var(--tx);}
+
+/* Menu Grid */
+.mgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:4px 12px 8px;}
+.mitem{display:flex;flex-direction:column;align-items:center;padding:14px 8px;background:#fff;border-radius:12px;border:1px solid #e8e8e8;cursor:pointer;font-size:11px;color:var(--tx);text-align:center;}
+.mitem:active{background:#f5f5f5;}
+.mico{font-size:26px;margin-bottom:5px;}
+
+/* Service Grid */
+.sgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:4px 12px 8px;}
+.sitem{display:flex;flex-direction:column;align-items:center;cursor:pointer;}
+.sico{width:60px;height:60px;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:22px;margin-bottom:5px;}
+.sname{font-size:11px;text-align:center;color:var(--tx);}
+
+/* Invite Box */
+.invite-box{background:#fff;border-radius:12px;margin:10px 12px;padding:14px;}
+.invite-stats{display:flex;gap:16px;font-size:12px;color:var(--tl);margin-bottom:8px;}
+.invite-url{display:flex;align-items:center;background:#f5f5f5;border-radius:8px;padding:8px 10px;gap:8px;}
+.invite-url span{flex:1;font-size:10px;color:var(--tl);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.cpbtn{background:var(--blk);color:#fff;border:none;border-radius:6px;padding:4px 10px;font-size:11px;cursor:pointer;}
+
+/* Banner */
+.gbanner{margin:8px 12px;background:var(--grn);color:#fff;border-radius:12px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;font-weight:bold;font-size:14px;}
+
+/* Tab Bar */
+.tbar{display:flex;background:#efefef;border-radius:30px;margin:12px;padding:3px;}
+.tbtn{flex:1;padding:8px;border:none;background:transparent;border-radius:30px;font-size:12px;font-weight:bold;cursor:pointer;color:var(--tl);}
+.tbtn.active{background:#fff;color:var(--blk);box-shadow:0 1px 4px rgba(0,0,0,.1);}
+
+/* Empty State */
+.empty{background:#e8f4fd;border-radius:10px;padding:16px;text-align:center;color:#5a9fd4;font-size:13px;margin:10px 12px;}
+
+/* Filter Chips */
+.fscroll{overflow-x:auto;padding:8px 12px;display:flex;gap:6px;scrollbar-width:none;}
+.fscroll::-webkit-scrollbar{display:none;}
+.chip{background:var(--y);border:none;border-radius:20px;padding:6px 14px;font-size:12px;cursor:pointer;white-space:nowrap;color:var(--blk);font-weight:bold;}
+.chip.active{background:var(--blk);color:#fff;}
+
+/* Topic Cards */
+.tgrid{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:6px 12px 80px;}
+.tcard{background:#fff;border-radius:12px;overflow:hidden;border:1px solid #e8e8e8;cursor:pointer;}
+.tcard-img{width:100%;aspect-ratio:16/9;display:flex;align-items:center;justify-content:center;font-size:32px;}
+.tcard-body{padding:8px;}
+.tcard-tags{display:flex;gap:3px;flex-wrap:wrap;margin-bottom:4px;}
+.tag{font-size:10px;padding:2px 6px;border-radius:4px;background:var(--y);color:var(--blk);font-weight:bold;}
+.tag.gr{background:#eee;color:#666;}
+.tcard-title{font-size:11px;font-weight:bold;line-height:1.4;margin-bottom:6px;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;}
+.tcard-user{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--tl);}
+.ava-sm{width:18px;height:18px;border-radius:50%;background:#ddd;display:flex;align-items:center;justify-content:center;font-size:9px;flex-shrink:0;}
+
+/* Profile Cards */
+.plist{padding:8px 12px 80px;display:flex;flex-direction:column;gap:10px;}
+.pcard{background:#fff;border-radius:12px;padding:14px;border:1px solid #e8e8e8;}
+.pcard-hdr{display:flex;gap:12px;margin-bottom:10px;}
+.ava-lg{width:52px;height:52px;border-radius:50%;background:var(--y);display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0;}
+.pcard-info h3{font-size:14px;font-weight:bold;}
+.pcard-info p{font-size:11px;color:var(--tl);line-height:1.4;}
+.ptags{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px;}
+.pwish{font-size:12px;color:var(--tx);line-height:1.5;margin-bottom:10px;}
+.pactions{display:flex;gap:8px;}
+.btn-ol{flex:1;padding:8px;border:1px solid #ddd;border-radius:8px;background:#fff;font-size:12px;cursor:pointer;}
+.btn-y{flex:1;padding:8px;background:var(--y);border:none;border-radius:8px;font-size:12px;font-weight:bold;cursor:pointer;}
+
+/* Accordion */
+.acc{background:#fff;border-radius:12px;border:1px solid #e8e8e8;margin:6px 12px;overflow:hidden;}
+.acc-hdr{display:flex;justify-content:space-between;align-items:center;padding:15px 16px;cursor:pointer;font-size:14px;font-weight:bold;}
+.acc-body{display:none;padding:0 16px 16px;}
+.acc-body.open{display:block;}
+.flabel{font-size:12px;color:var(--tl);margin:10px 0 4px;}
+.finp{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;outline:none;}
+.fta{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;outline:none;min-height:80px;resize:vertical;}
+.fsel{width:100%;padding:10px 12px;border:1px solid #ddd;border-radius:8px;font-size:13px;background:#fff;outline:none;}
+
+/* Topic Create */
+.csec{background:var(--blk);color:#fff;padding:10px 16px;font-size:13px;font-weight:bold;}
+.cflabel{font-size:13px;font-weight:bold;margin-bottom:6px;display:flex;align-items:center;gap:4px;}
+.req{background:#e74c3c;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;}
+.opt{background:#95a5a6;color:#fff;font-size:10px;padding:2px 6px;border-radius:4px;}
+.thumb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0;}
+.thumb-opt{aspect-ratio:16/9;border-radius:6px;cursor:pointer;overflow:hidden;border:2px solid transparent;}
+.thumb-opt.sel{border-color:var(--blk);}
+.cactions{display:flex;gap:8px;padding:12px;position:sticky;bottom:0;background:#fff;border-top:1px solid #eee;}
+.btn-draft{flex:1;padding:11px;background:#fff;border:2px solid var(--blk);border-radius:10px;font-size:12px;font-weight:bold;cursor:pointer;}
+.btn-prev{flex:1;padding:11px;background:var(--y);border:none;border-radius:10px;font-size:12px;font-weight:bold;cursor:pointer;}
+.btn-sub{flex:1;padding:11px;background:var(--blk);color:#fff;border:none;border-radius:10px;font-size:12px;font-weight:bold;cursor:pointer;}
+
+/* Account rows */
+.arow{display:flex;justify-content:space-between;align-items:center;padding:14px 16px;border-bottom:1px solid #f5f5f5;font-size:13px;cursor:pointer;}
+.arow:last-child{border-bottom:none;}
+
+/* Toast */
+#toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.8);color:#fff;padding:10px 22px;border-radius:20px;font-size:13px;opacity:0;transition:opacity .3s;z-index:9999;pointer-events:none;white-space:nowrap;}
+
+.pb80{padding-bottom:80px;}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+
+<!-- ===== LOGIN ===== -->
+<div id="pg-login" class="page active" style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;background:var(--y);">
+  <div>
+    <div style="text-align:center;font-size:34px;font-weight:bold;color:#fff;margin-bottom:32px;letter-spacing:3px;">UNION+</div>
+    <div class="lcard">
+      <div class="lsub">UNION+ ログイン</div>
+      <input type="email" class="inp" placeholder="メールアドレス" id="lemail">
+      <input type="password" class="inp" placeholder="パスワード" id="lpass">
+      <button class="btnblk" onclick="doLogin()">ログイン</button>
+      <button class="btngray" onclick="toast('パスワード再発行メールを送信しました')">パスワード再発行</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MAIN ===== -->
+<div id="main" style="display:none;">
+
+<!-- TOP -->
+<div id="pg-top" class="page active">
+  <div class="hdr" style="justify-content:space-between;">
+    <span style="font-size:20px;font-weight:bold;">UNION+</span>
+    <span style="font-size:12px;color:var(--blk);">一般会員</span>
+  </div>
+  <div style="padding-bottom:80px;">
+    <div class="invite-box">
+      <div style="font-size:14px;font-weight:bold;margin-bottom:8px;">UNION+へ招待する</div>
+      <div class="invite-stats"><span>招待数：0名</span><span>残招待可能数：3名</span></div>
+      <div class="invite-url">
+        <span>https://service.union-plus.jp/register?code=500</span>
+        <button class="cpbtn" onclick="toast('コピーしました！')">コピー</button>
+      </div>
+    </div>
+
+    <div class="sec-ttl">トピックメニュー</div>
+    <div class="mgrid">
+      <div class="mitem" onclick="nav('pg-topic-create')"><div class="mico">📝</div>トピック作成</div>
+      <div class="mitem" onclick="nav('pg-ad-list')"><div class="mico">📋</div>トピック管理/編集</div>
+      <div class="mitem" onclick="nav('pg-topic-match')"><div class="mico">🔗</div>トピックマッチ管理</div>
+      <div class="mitem" onclick="nav('pg-bookmark')"><div class="mico">🔖</div>お気に入り</div>
+    </div>
+
+    <div class="sec-ttl">プロフメニュー</div>
+    <div class="mgrid">
+      <div class="mitem" onclick="nav('pg-myprofile')"><div class="mico">👤</div>マイプロフページ</div>
+      <div class="mitem" onclick="nav('pg-profile-edit')"><div class="mico">✏️</div>プロフ管理/編集</div>
+      <div class="mitem" onclick="nav('pg-profile-match')"><div class="mico">🤝</div>プロフマッチ管理</div>
+      <div class="mitem" onclick="nav('pg-favorite')"><div class="mico">❤️</div>お気に入り</div>
+    </div>
+
+    <div class="gbanner" onclick="toast('はじめての方向けガイド')">🌟 はじめての方はこちら <span>▼</span></div>
+
+    <div class="sec-ttl">アカウントメニュー</div>
+    <div class="mgrid">
+      <div class="mitem" onclick="nav('pg-account')"><div class="mico">⚙️</div>アカウント</div>
+      <div class="mitem" onclick="nav('pg-payment')"><div class="mico">💳</div>決済管理</div>
+      <div class="mitem" onclick="nav('pg-invite-list')"><div class="mico">👥</div>招待者一覧</div>
+    </div>
+
+    <div class="sec-ttl">サービス一覧</div>
+    <div class="sgrid">
+      <div class="sitem" onclick="toast('公式LINE')"><div class="sico" style="background:#00B900;color:#fff;font-size:16px;font-weight:bold;">LINE</div><div class="sname">公式LINE</div></div>
+      <div class="sitem" onclick="nav('pg-topic-board')"><div class="sico" style="background:var(--y);">🔲</div><div class="sname">トピックマッチ</div></div>
+      <div class="sitem" onclick="nav('pg-profile-board')"><div class="sico" style="background:var(--y);">👥</div><div class="sname">プロフマッチ</div></div>
+      <div class="sitem" onclick="toast('ラクスラ')"><div class="sico" style="background:var(--y);">📊</div><div class="sname">ラクスラ</div></div>
+      <div class="sitem" onclick="toast('プロフル')"><div class="sico" style="background:var(--y);">📋</div><div class="sname">プロフル</div></div>
+      <div class="sitem" onclick="toast('ミミヨリ')"><div class="sico" style="background:var(--y);">👂</div><div class="sname">ミミヨリ</div></div>
+      <div class="sitem" onclick="toast('MEETUP')"><div class="sico" style="background:var(--y);">💬</div><div class="sname">MEETUP</div></div>
+    </div>
+
+    <div style="margin:8px 12px;background:linear-gradient(135deg,#FFE234,#FF9500);border-radius:12px;padding:16px;cursor:pointer;" onclick="toast('無料モニター受付中')">
+      <div style="font-size:14px;font-weight:bold;color:#fff;">🎉 無料モニター募集中</div>
+      <div style="font-size:12px;color:#fff;margin-top:4px;">トピック作成代行サービス</div>
+    </div>
+
+    <div class="sec-ttl">サポートメニュー</div>
+    <div class="mgrid">
+      <div class="mitem" onclick="nav('pg-contact')"><div class="mico">📨</div>問合せ</div>
+      <div class="mitem" onclick="toast('マニュアルを開きます')"><div class="mico">📖</div>マニュアル</div>
+    </div>
+
+    <div class="sec-ttl">その他</div>
+    <div class="mgrid">
+      <div class="mitem" onclick="doLogout()" style="color:#e74c3c;"><div class="mico">🚪</div>ログアウト</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOPIC BOARD -->
+<div id="pg-topic-board" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">トピック掲示板</span></div>
+  <div class="fscroll" id="topic-chips">
+    <button class="chip active" data-filter="all">すべて</button>
+    <button class="chip" data-filter="代理店募集">代理店募集</button>
+    <button class="chip" data-filter="FC募集">FC募集</button>
+    <button class="chip" data-filter="業務提携">業務提携</button>
+    <button class="chip" data-filter="OEM">OEM</button>
+    <button class="chip" data-filter="IT・通信">IT・通信</button>
+    <button class="chip" data-filter="製造業">製造業</button>
+    <button class="chip" data-filter="不動産">不動産</button>
+  </div>
+  <div class="tgrid" id="topic-grid"></div>
+</div>
+
+<!-- PROFILE BOARD -->
+<div id="pg-profile-board" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">プロフマッチ</span><button style="background:none;border:none;cursor:pointer;font-size:18px;" onclick="toast('絞り込み')">⚙️</button></div>
+  <div style="padding:8px 12px;font-size:12px;color:#666;">掲載企業にビジネスの相談や提案を申し込むことができます。</div>
+  <div class="plist" id="profile-list"></div>
+</div>
+
+<!-- TOPIC MATCH -->
+<div id="pg-topic-match" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">トピックマッチ管理</span></div>
+  <div class="tbar">
+    <button class="tbtn active" onclick="switchTab(this,'tm-recv')">受信</button>
+    <button class="tbtn" onclick="switchTab(this,'tm-sent')">送信</button>
+    <button class="tbtn" onclick="switchTab(this,'tm-match')">マッチング</button>
+  </div>
+  <div id="tm-recv"><div style="font-size:12px;color:#666;padding:8px 12px;">あなたが作成したトピックに申請してきたユーザーを表示しています。</div><div class="empty">現在、受信した申請はありません。</div></div>
+  <div id="tm-sent" style="display:none;"><div class="empty">現在、送信した申請はありません。</div></div>
+  <div id="tm-match" style="display:none;"><div class="empty">現在、マッチングはありません。</div></div>
+</div>
+
+<!-- PROFILE MATCH -->
+<div id="pg-profile-match" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">プロフマッチ管理</span></div>
+  <div class="tbar">
+    <button class="tbtn active" onclick="switchTab(this,'pm-recv')">受信</button>
+    <button class="tbtn" onclick="switchTab(this,'pm-sent')">送信</button>
+    <button class="tbtn" onclick="switchTab(this,'pm-match')">マッチング</button>
+  </div>
+  <div id="pm-recv"><div class="empty">現在、受信した申請はありません。</div></div>
+  <div id="pm-sent" style="display:none;"><div class="empty">現在、送信した申請はありません。</div></div>
+  <div id="pm-match" style="display:none;"><div class="empty">現在、マッチングはありません。</div></div>
+</div>
+
+<!-- BOOKMARK -->
+<div id="pg-bookmark" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">お気に入り</span></div>
+  <div style="display:flex;padding:10px 12px;gap:8px;">
+    <button class="chip active" onclick="bmTab(this,'bm-t')">トピック</button>
+    <button class="chip" onclick="bmTab(this,'bm-p')">プロフ</button>
+  </div>
+  <div id="bm-t"><div class="empty">お気に入りのトピックはありません。</div></div>
+  <div id="bm-p" style="display:none;"><div class="empty">お気に入りのプロフはありません。</div></div>
+</div>
+
+<!-- FAVORITE -->
+<div id="pg-favorite" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">お気に入り</span></div>
+  <div class="empty">お気に入りはありません。</div>
+</div>
+
+<!-- MY PROFILE VIEW -->
+<div id="pg-myprofile" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">マイプロフページ</span></div>
+  <div style="padding:20px;text-align:center;" class="pb80">
+    <div style="width:80px;height:80px;background:var(--y);border-radius:50%;margin:0 auto 12px;display:flex;align-items:center;justify-content:center;font-size:36px;">👤</div>
+    <div style="font-size:18px;font-weight:bold;margin-bottom:4px;">南部 電機</div>
+    <div style="font-size:13px;color:#888;margin-bottom:10px;">代表取締役</div>
+    <div style="display:flex;justify-content:center;gap:6px;flex-wrap:wrap;margin-bottom:16px;">
+      <span class="tag">IT・通信</span><span class="tag">SaaS</span><span class="tag">AI</span>
+    </div>
+    <div style="background:#f5f5f5;border-radius:12px;padding:16px;text-align:left;font-size:13px;line-height:1.6;margin-bottom:16px;">
+      IT・テクノロジー分野で革新的なサービスを提供しています。AI・DXソリューションによる業務効率化をご支援します。
+    </div>
+    <button class="btnblk" onclick="nav('pg-profile-edit')" style="border-radius:10px;">プロフィールを編集する</button>
+  </div>
+</div>
+
+<!-- PROFILE EDIT -->
+<div id="pg-profile-edit" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">プロフィール管理</span></div>
+  <div class="tbar" style="margin-top:12px;">
+    <button class="tbtn active" onclick="switchTab(this,'pe-prof')">プロフィール</button>
+    <button class="tbtn" onclick="switchTab(this,'pe-design')">デザイン</button>
+  </div>
+  <div id="pe-prof" style="padding-bottom:80px;">
+    <div class="acc">
+      <div class="acc-hdr" onclick="accToggle(this)">本人情報<span>▼</span></div>
+      <div class="acc-body">
+        <div class="flabel">氏名</div><input class="finp" type="text" placeholder="山田 太郎">
+        <div class="flabel">氏名（カナ）</div><input class="finp" type="text" placeholder="ヤマダ タロウ">
+        <div class="flabel">役職</div><input class="finp" type="text" placeholder="代表取締役">
+        <div class="flabel">プロフィール画像</div>
+        <div style="width:64px;height:64px;background:#f0f0f0;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:28px;cursor:pointer;margin-top:4px;" onclick="toast('画像アップロード')">👤</div>
+      </div>
+    </div>
+    <div class="acc">
+      <div class="acc-hdr" onclick="accToggle(this)">会社情報（1）<span>▼</span></div>
+      <div class="acc-body">
+        <div class="flabel">会社名</div><input class="finp" type="text" placeholder="株式会社○○">
+        <div class="flabel">業種</div>
+        <select class="fsel"><option>IT・通信</option><option>製造業</option><option>小売・流通</option><option>飲食・フード</option><option>不動産</option><option>金融・保険</option><option>医療・福祉</option><option>建設・工事</option><option>教育</option><option>その他</option></select>
+        <div class="flabel">従業員数</div>
+        <select class="fsel"><option>1名</option><option>2〜5名</option><option>6〜10名</option><option>11〜30名</option><option>31〜100名</option><option>101名以上</option></select>
+        <div class="flabel">事業内容</div><textarea class="fta" placeholder="事業内容を入力してください"></textarea>
+      </div>
+    </div>
+    <div class="acc">
+      <div class="acc-hdr" onclick="accToggle(this)">会社情報（2）<span>▼</span></div>
+      <div class="acc-body">
+        <div class="flabel">都道府県</div>
+        <select class="fsel"><option>東京都</option><option>大阪府</option><option>神奈川県</option><option>愛知県</option><option>福岡県</option><option>北海道</option></select>
+        <div class="flabel">市区町村以降</div><input class="finp" type="text" placeholder="渋谷区○○1-2-3">
+        <div class="flabel">年商</div>
+        <select class="fsel"><option>〜1000万円</option><option>1000万〜3000万円</option><option>3000万〜1億円</option><option>1億〜10億円</option><option>10億円以上</option></select>
+      </div>
+    </div>
+    <div class="acc">
+      <div class="acc-hdr" onclick="accToggle(this)">SNS/URL<span>▼</span></div>
+      <div class="acc-body">
+        <div class="flabel">会社URL</div><input class="finp" type="url" placeholder="https://example.com">
+        <div class="flabel">X（Twitter）</div><input class="finp" type="text" placeholder="@username">
+        <div class="flabel">Instagram</div><input class="finp" type="text" placeholder="@username">
+      </div>
+    </div>
+    <div class="acc">
+      <div class="acc-hdr" onclick="accToggle(this)">連絡先<span>▼</span></div>
+      <div class="acc-body">
+        <div class="flabel">電話番号</div><input class="finp" type="tel" placeholder="03-XXXX-XXXX">
+        <div class="flabel">メールアドレス</div><input class="finp" type="email" placeholder="info@example.com">
+      </div>
+    </div>
+    <div class="acc">
+      <div class="acc-hdr" onclick="accToggle(this)">URL設定<span>▼</span></div>
+      <div class="acc-body">
+        <div class="flabel">プロフURL</div><input class="finp" type="text" placeholder="my-company">
+        <div style="font-size:11px;color:#888;margin-top:4px;">https://union-plus.jp/profile/my-company</div>
+      </div>
+    </div>
+    <div class="acc">
+      <div class="acc-hdr" onclick="accToggle(this)">公開設定<span>▼</span></div>
+      <div class="acc-body">
+        <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;">
+          <span style="font-size:13px;">プロフィールを公開する</span>
+          <input type="checkbox" style="width:20px;height:20px;" checked>
+        </div>
+      </div>
+    </div>
+    <div style="padding:16px;"><button class="btnblk" style="border-radius:10px;" onclick="toast('保存しました！')">保存する</button></div>
+  </div>
+  <div id="pe-design" style="display:none;padding:40px 16px;text-align:center;color:#888;">デザイン設定は準備中です。</div>
+</div>
+
+<!-- TOPIC CREATE -->
+<div id="pg-topic-create" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">トピック作成</span><button style="background:none;border:none;cursor:pointer;font-size:12px;color:#666;" onclick="toast('使い方を見る')">使い方</button></div>
+  <div style="padding-bottom:70px;">
+    <div class="csec">トピック基本設定</div>
+    <div style="padding:12px;">
+      <div class="cflabel"><span class="req">必須</span>トピックタイトル</div>
+      <input class="finp" type="text" placeholder="タイトルを入力してください" id="tc-title">
+      <div style="font-size:11px;color:#888;margin-top:4px;">キャッチコピーのような文章にすると見てもらいやすくなります。</div>
+
+      <div class="cflabel" style="margin-top:16px;"><span class="req">必須</span>サムネイル</div>
+      <div class="thumb-grid" id="thumb-grid">
+        <div class="thumb-opt sel" onclick="selThumb(this)"><div style="background:linear-gradient(135deg,#667eea,#764ba2);width:100%;height:100%;"></div></div>
+        <div class="thumb-opt" onclick="selThumb(this)"><div style="background:linear-gradient(135deg,#f093fb,#f5576c);width:100%;height:100%;"></div></div>
+        <div class="thumb-opt" onclick="selThumb(this)"><div style="background:linear-gradient(135deg,#4facfe,#00f2fe);width:100%;height:100%;"></div></div>
+        <div class="thumb-opt" onclick="selThumb(this)"><div style="background:linear-gradient(135deg,#43e97b,#38f9d7);width:100%;height:100%;"></div></div>
+        <div class="thumb-opt" onclick="selThumb(this)"><div style="background:linear-gradient(135deg,#fa709a,#fee140);width:100%;height:100%;"></div></div>
+        <div class="thumb-opt" onclick="selThumb(this)"><div style="background:linear-gradient(135deg,#a18cd1,#fbc2eb);width:100%;height:100%;"></div></div>
+      </div>
+
+      <div class="cflabel" style="margin-top:16px;"><span class="req">必須</span>トピックチャンネル</div>
+      <select class="fsel"><option value="">カテゴリを選択</option><option>代理店募集</option><option>FC・フランチャイズ</option><option>OEM・製造委託</option><option>業務提携</option><option>M&A・事業売却</option><option>資金調達・投資</option></select>
+
+      <div class="cflabel" style="margin-top:16px;"><span class="opt">任意</span>ジャンルタグ</div>
+      <div style="display:flex;gap:8px;"><input class="finp" type="text" placeholder="タグを入力" style="flex:1;" id="tag-input"><button class="btnblk" style="padding:8px 14px;border-radius:8px;font-size:12px;" onclick="addTag()">追加</button></div>
+      <div id="tag-list" style="display:flex;flex-wrap:wrap;gap:4px;margin-top:6px;"></div>
+
+      <div class="cflabel" style="margin-top:16px;"><span class="opt">任意</span>URL</div>
+      <input class="finp" type="url" placeholder="https://...">
+
+      <div class="cflabel" style="margin-top:16px;"><span class="req">必須</span>概要</div>
+      <textarea class="fta" style="min-height:120px;" placeholder="トピックの概要を詳しく入力してください。"></textarea>
+
+      <div class="cflabel" style="margin-top:16px;"><span class="req">必須</span>終了条件</div>
+      <div style="display:flex;gap:8px;">
+        <button class="btnblk" style="padding:8px 14px;border-radius:8px;font-size:12px;">終了日設定</button>
+        <button style="padding:8px 14px;border:1px solid #ddd;border-radius:8px;font-size:12px;background:#fff;cursor:pointer;">人数で決める</button>
+      </div>
+    </div>
+
+    <div class="csec">マッチング設定</div>
+    <div style="padding:12px;">
+      <div style="font-size:12px;color:#888;margin-bottom:10px;">条件を設定します。未設定の場合は全てのユーザーが対象です。</div>
+      <div class="cflabel"><span class="opt">任意</span>会社種別</div>
+      <select class="fsel"><option>指定しない</option><option>法人のみ</option><option>個人事業主のみ</option></select>
+      <div class="cflabel" style="margin-top:10px;"><span class="opt">任意</span>業種</div>
+      <select class="fsel"><option>指定しない</option><option>IT・通信</option><option>製造業</option><option>小売・流通</option><option>飲食・フード</option><option>不動産</option></select>
+      <div class="cflabel" style="margin-top:10px;"><span class="opt">任意</span>エリア</div>
+      <select class="fsel"><option>指定しない</option><option>全国</option><option>北海道</option><option>東北</option><option>関東</option><option>中部</option><option>近畿</option><option>中国・四国</option><option>九州・沖縄</option></select>
+      <div class="cflabel" style="margin-top:10px;"><span class="opt">任意</span>性別</div>
+      <select class="fsel"><option>指定しない</option><option>男性</option><option>女性</option></select>
+      <div class="cflabel" style="margin-top:10px;"><span class="opt">任意</span>年齢</div>
+      <div style="display:flex;gap:8px;align-items:center;">
+        <input class="finp" type="number" placeholder="下限" style="width:80px;"><span style="font-size:13px;">〜</span><input class="finp" type="number" placeholder="上限" style="width:80px;">
+      </div>
+    </div>
+
+    <div class="csec">掲載設定</div>
+    <div style="padding:12px;">
+      <div class="cflabel"><span class="req">必須</span>トピック開始</div>
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        <button class="btnblk" style="padding:8px 14px;border-radius:8px;font-size:12px;">即時公開</button>
+        <button style="padding:8px 14px;border:1px solid #ddd;border-radius:8px;font-size:12px;background:#fff;cursor:pointer;">日時指定</button>
+      </div>
+      <div style="font-size:11px;color:#888;line-height:1.5;">※サービスキャラクターがあなたのトピックを事前審査します。審査後にトピックが公開されます。</div>
+    </div>
+  </div>
+  <div class="cactions">
+    <button class="btn-draft" onclick="toast('下書き保存しました')">下書き保存</button>
+    <button class="btn-prev" onclick="toast('プレビューを表示')">プレビュー</button>
+    <button class="btn-sub" onclick="toast('申請しました！審査中です')">申請する</button>
+  </div>
+</div>
+
+<!-- AD LIST -->
+<div id="pg-ad-list" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">トピック管理/編集</span></div>
+  <div style="padding:12px;padding-bottom:80px;">
+    <div class="empty" style="margin:0;margin-top:4px;">まだトピックがありません。<br><a href="#" onclick="nav('pg-topic-create');return false;" style="color:#4A90D9;">トピックを作成する →</a></div>
+  </div>
+</div>
+
+<!-- ACCOUNT -->
+<div id="pg-account" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">アカウント</span></div>
+  <div style="padding-bottom:80px;">
+    <div class="sec-ttl" style="margin-top:10px;">基本情報</div>
+    <div class="card" style="margin:4px 12px;overflow:hidden;">
+      <div class="arow"><span>氏名</span><span style="color:var(--tl);font-size:12px;">南部 電機</span></div>
+      <div class="arow"><span>メールアドレス</span><span style="color:var(--tl);font-size:12px;">t.nambara@...</span></div>
+      <div class="arow"><span>電話番号</span><span style="color:var(--tl);font-size:12px;">未設定</span></div>
+    </div>
+    <div class="sec-ttl">プラン</div>
+    <div class="card" style="margin:4px 12px;overflow:hidden;">
+      <div class="arow"><span>現在のプラン</span><span style="color:var(--tl);font-size:12px;">一般会員（無料）</span></div>
+      <div class="arow" onclick="toast('プランアップグレード')" style="color:var(--ora);"><span>プレミアムにアップグレード</span><span>›</span></div>
+    </div>
+    <div class="sec-ttl">設定</div>
+    <div class="card" style="margin:4px 12px;overflow:hidden;">
+      <div class="arow" onclick="toast('メールアドレス変更')"><span>メールアドレス変更</span><span>›</span></div>
+      <div class="arow" onclick="toast('パスワード変更')"><span>パスワード変更</span><span>›</span></div>
+      <div class="arow" onclick="toast('通知設定')"><span>通知設定</span><span>›</span></div>
+    </div>
+    <div class="sec-ttl">その他</div>
+    <div class="card" style="margin:4px 12px;overflow:hidden;">
+      <div class="arow" onclick="nav('pg-contact')"><span>お問合せ</span><span>›</span></div>
+      <div class="arow" onclick="toast('利用規約')"><span>利用規約</span><span>›</span></div>
+      <div class="arow" onclick="toast('プライバシーポリシー')"><span>プライバシーポリシー</span><span>›</span></div>
+      <div class="arow" onclick="doLogout()" style="color:#e74c3c;"><span>ログアウト</span><span>›</span></div>
+    </div>
+  </div>
+</div>
+
+<!-- PAYMENT -->
+<div id="pg-payment" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">決済管理</span></div>
+  <div style="padding:16px;padding-bottom:80px;">
+    <div class="card" style="padding:16px;margin-bottom:12px;">
+      <div style="font-size:12px;color:#888;">現在のプラン</div>
+      <div style="font-size:20px;font-weight:bold;margin:4px 0;">無料プラン</div>
+      <div style="font-size:13px;color:#888;">月額：¥0</div>
+    </div>
+    <div style="background:var(--y);border-radius:12px;padding:16px;cursor:pointer;" onclick="toast('プランアップグレード')">
+      <div style="font-size:15px;font-weight:bold;">プレミアムプランへアップグレード</div>
+      <div style="font-size:13px;margin-top:4px;">月額 ¥3,300（税込）</div>
+    </div>
+  </div>
+</div>
+
+<!-- INVITE LIST -->
+<div id="pg-invite-list" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">招待者一覧</span></div>
+  <div style="padding:16px;">
+    <div style="background:#f5f5f5;border-radius:12px;padding:14px;margin-bottom:12px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;font-size:13px;"><span>招待数</span><b>0名</b></div>
+      <div style="display:flex;justify-content:space-between;font-size:13px;"><span>残招待可能数</span><b>3名</b></div>
+    </div>
+    <div class="empty" style="margin:0;">まだ招待者はいません。</div>
+  </div>
+</div>
+
+<!-- CONTACT -->
+<div id="pg-contact" class="page">
+  <div class="hdr"><button class="hdr-back" onclick="back()">←</button><span class="hdr-title">お問合せ</span></div>
+  <div style="padding:16px;padding-bottom:80px;">
+    <div class="flabel">お問合せ種別</div>
+    <select class="fsel"><option>サービスに関するご質問</option><option>技術的な問題</option><option>請求・支払いについて</option><option>その他</option></select>
+    <div class="flabel" style="margin-top:12px;">お問合せ内容</div>
+    <textarea class="fta" style="min-height:160px;" placeholder="お問合せ内容を入力してください"></textarea>
+    <button class="btnblk" style="margin-top:16px;border-radius:10px;" onclick="toast('送信しました！')">送信する</button>
+  </div>
+</div>
+
+<!-- BOTTOM NAV -->
+<div class="bnav" id="bnav">
+  <button class="bn active" onclick="nav('pg-top')"><div class="ico">🏠</div>トップ</button>
+  <button class="bn" onclick="nav('pg-topic-board')"><div class="ico">📋</div>トピック掲示板</button>
+  <button class="bn" onclick="nav('pg-profile-board')"><div class="ico">👥</div>プロフ掲示板</button>
+</div>
+
+</div><!-- /main -->
+</div><!-- /app -->
+
+<div id="toast"></div>
+
+<script>
+// ===== DATA =====
+const TOPICS = [
+  {id:1,title:'AIチャットボット導入で問合せ対応コストを70%削減！代理店募集中',tags:['代理店募集','IT・通信'],bg:'linear-gradient(135deg,#667eea,#764ba2)',ico:'🤖',co:'テックベンチャー株式会社'},
+  {id:2,title:'【FC募集】月商300万円可能な無人運営型コインランドリービジネス',tags:['FC募集','サービス業'],bg:'linear-gradient(135deg,#f093fb,#f5576c)',ico:'🏪',co:'ランドリーコーポレーション'},
+  {id:3,title:'健康食品・サプリの代理店を全国展開中！初期費用0円スタート',tags:['代理店募集','健康・美容'],bg:'linear-gradient(135deg,#43e97b,#38f9d7)',ico:'💊',co:'ヘルスフード株式会社'},
+  {id:4,title:'不動産投資×DXで高利回りを実現。パートナー企業を募集します',tags:['業務提携','不動産'],bg:'linear-gradient(135deg,#fa709a,#fee140)',ico:'🏠',co:'プロパティテック'},
+  {id:5,title:'製造業向けIoTソリューション。OEM対応可能なメーカーを探しています',tags:['OEM','製造業'],bg:'linear-gradient(135deg,#4facfe,#00f2fe)',ico:'🏭',co:'スマートファクトリー'},
+  {id:6,title:'飲食店向けモバイルオーダーシステム。加盟店・代理店を大募集！',tags:['代理店募集','IT・通信'],bg:'linear-gradient(135deg,#a18cd1,#fbc2eb)',ico:'🍽️',co:'フードテック株式会社'},
+  {id:7,title:'中小企業のDX化を支援。補助金活用コンサルティング業務提携先を探しています',tags:['業務提携','コンサル'],bg:'linear-gradient(135deg,#ffecd2,#fcb69f)',ico:'💼',co:'DXコンサルティング'},
+  {id:8,title:'高収益のゴルフスクールFC加盟店を募集中。未経験者でも安心サポート',tags:['FC募集','スポーツ'],bg:'linear-gradient(135deg,#a1c4fd,#c2e9fb)',ico:'⛳',co:'ゴルフアカデミー'},
+];
+const PROFILES = [
+  {name:'大黒 友矢',co:'大黒友矢',role:'代表',ind:'専門・技術サービス業',tags:['マーケティング','コンサル','DX','SaaS'],wish:'幅広くビジネスを展開させる企業を探しています',ico:'🧑'},
+  {name:'高橋プロジェクト',co:'高橋プロジェクト',role:'代表',ind:'専門・顧問サービス業・経営コンサルタント',tags:['コンサルティング','コーチング','経営支援'],wish:'成長中の企業の経営支援を積極的に行っています',ico:'💼'},
+  {name:'南部 電機',co:'南部電機',role:'代表',ind:'IT・情報通信業・インターネット・WEB',tags:['IT','WEB制作','システム開発'],wish:'ITソリューションで課題解決できる企業を探しています',ico:'💻'},
+  {name:'AiHaVt株式会社',co:'AiHaVt株式会社',role:'代表取締役',ind:'IT・情報通信業・インターネット・WEB',tags:['AI','SaaS','DX','業務効率化','IoT'],wish:'AIを活用したビジネス展開に興味ある企業と繋がりたい',ico:'🤖'},
+  {name:'株式会社ツウィス',co:'株式会社ツウィス',role:'代表取締役',ind:'マーケティング・その他のサービス業',tags:['広告','EC','コスメ','マーケティング'],wish:'新しいマーケティング戦略を共に構築できる企業を探しています',ico:'📢'},
+  {name:'株式会社hekka',co:'株式会社hekka',role:'代表取締役',ind:'サービス業・その他のサービス業',tags:['コンサルタント','人材育成','研修'],wish:'組織力強化に関心のある経営者と繋がりたい',ico:'🌱'},
+];
+
+// ===== STATE =====
+let currentPage = 'pg-login';
+let history = [];
+
+// ===== INIT =====
+window.onload = () => {
+  renderTopics(TOPICS);
+  renderProfiles(PROFILES);
+  // Filter chips
+  document.querySelectorAll('#topic-chips .chip').forEach(c => {
+    c.addEventListener('click', function(){
+      document.querySelectorAll('#topic-chips .chip').forEach(x=>x.classList.remove('active'));
+      this.classList.add('active');
+      const f = this.dataset.filter;
+      renderTopics(f==='all' ? TOPICS : TOPICS.filter(t=>t.tags.includes(f)));
+    });
+  });
+};
+
+function renderTopics(data) {
+  document.getElementById('topic-grid').innerHTML = data.map(t=>`
+    <div class="tcard" onclick="toast('${t.co}')">
+      <div class="tcard-img" style="background:${t.bg};">${t.ico}</div>
+      <div class="tcard-body">
+        <div class="tcard-tags">${t.tags.map(g=>`<span class="tag">${g}</span>`).join('')}</div>
+        <div class="tcard-title">${t.title}</div>
+        <div class="tcard-user"><div class="ava-sm">${t.ico}</div><span>${t.co}</span></div>
+      </div>
+    </div>`).join('');
+}
+
+function renderProfiles(data) {
+  document.getElementById('profile-list').innerHTML = data.map(p=>`
+    <div class="pcard">
+      <div class="pcard-hdr">
+        <div class="ava-lg">${p.ico}</div>
+        <div class="pcard-info"><h3>${p.name}</h3><p>${p.co}</p><p>${p.role}</p><p>${p.ind}</p></div>
+      </div>
+      <div class="ptags">${p.tags.map(t=>`<span class="tag">${t}</span>`).join('')}</div>
+      <div class="pwish"><b>叶えたい仕事の関係</b><br>${p.wish}</div>
+      <div class="pactions">
+        <button class="btn-ol" onclick="toast('プロフィールを表示')">プロフを見る</button>
+        <button class="btn-y" onclick="toast('マッチング申請しました！')">マッチング申請</button>
+      </div>
+    </div>`).join('');
+}
+
+// ===== NAV =====
+function nav(pageId) {
+  document.querySelectorAll('#main .page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  history.push(currentPage);
+  currentPage = pageId;
+  window.scrollTo(0,0);
+  // bottom nav highlight
+  const bns = document.querySelectorAll('.bn');
+  bns.forEach(b=>b.classList.remove('active'));
+  if(pageId==='pg-top') bns[0].classList.add('active');
+  else if(pageId==='pg-topic-board') bns[1].classList.add('active');
+  else if(pageId==='pg-profile-board') bns[2].classList.add('active');
+}
+
+function back() {
+  const prev = history.pop() || 'pg-top';
+  history.pop();
+  nav(prev);
+}
+
+// ===== AUTH =====
+function doLogin() {
+  const e = document.getElementById('lemail').value;
+  const p = document.getElementById('lpass').value;
+  if(!e||!p){toast('メールアドレスとパスワードを入力してください');return;}
+  document.getElementById('pg-login').style.display='none';
+  document.getElementById('main').style.display='block';
+  nav('pg-top');
+}
+
+function doLogout() {
+  document.getElementById('main').style.display='none';
+  document.getElementById('pg-login').style.display='flex';
+  history=[];
+}
+
+// ===== UI =====
+let toastTimer;
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.style.opacity='1';
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.style.opacity='0', 2500);
+}
+
+function accToggle(hdr) {
+  const b = hdr.nextElementSibling;
+  b.classList.toggle('open');
+  hdr.querySelector('span').textContent = b.classList.contains('open')?'▲':'▼';
+}
+
+function switchTab(btn, tabId) {
+  const bar = btn.closest('.tbar');
+  bar.querySelectorAll('.tbtn').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  // find tabs in same parent
+  const parent = bar.parentElement;
+  // get all div siblings after tbar
+  let el = bar.nextElementSibling;
+  while(el) { el.style.display='none'; el=el.nextElementSibling; }
+  document.getElementById(tabId).style.display='block';
+}
+
+function selThumb(el) {
+  document.querySelectorAll('.thumb-opt').forEach(o=>o.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function addTag() {
+  const inp = document.getElementById('tag-input');
+  const val = inp.value.trim();
+  if(!val) return;
+  const span = document.createElement('span');
+  span.className='tag';
+  span.style.cursor='pointer';
+  span.textContent=val+' ×';
+  span.onclick=()=>span.remove();
+  document.getElementById('tag-list').appendChild(span);
+  inp.value='';
+}
+
+function bmTab(btn, tabId) {
+  document.querySelectorAll('#pg-bookmark .chip').forEach(b=>b.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('bm-t').style.display='none';
+  document.getElementById('bm-p').style.display='none';
+  document.getElementById(tabId).style.display='block';
+}
+</script>
+</body>
+</html>
